@@ -56,7 +56,11 @@ button:active { transform: translateY(1px); }
 .todo-card { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; padding: 17px 0; border-top: 1px solid var(--line); }
 .todo-card h3 { margin-bottom: 5px; font-size: 1rem; }
 .todo-card p { margin-bottom: 0; color: var(--muted); line-height: 1.55; overflow-wrap: anywhere; }
-.todo-card time { flex-shrink: 0; padding-top: 2px; color: #929d95; font-size: .8rem; }
+.todo-actions { display: flex; flex-shrink: 0; align-items: center; gap: 12px; }
+.todo-card time { color: #929d95; font-size: .8rem; }
+.delete-form { margin: 0; }
+.delete-button { min-height: 34px; padding: 0 11px; border: 1px solid #f0d9d6; background: #fff; color: #a6443a; font-size: .82rem; }
+.delete-button:hover { border-color: #e9b8b2; background: #fff3f1; color: #8c3028; }
 .empty-state { margin: 0; padding: 22px 0 28px; border-top: 1px solid var(--line); color: var(--muted); }
 .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 
@@ -65,5 +69,6 @@ button:active { transform: translateY(1px); }
   .panel, .tasks { padding-right: 19px; padding-left: 19px; }
   .search-form { flex-wrap: wrap; }
   .search-form input { flex-basis: 100%; }
-  .todo-card { flex-direction: column; gap: 8px; }
+  .todo-card { flex-direction: column; gap: 12px; }
+  .todo-actions { width: 100%; justify-content: space-between; }
 }

@@ -63,6 +63,19 @@ app.post("/todo", (req, res) => {
   res.redirect("/");
 });
 
+app.post("/todo/:id/delete", (req, res) => {
+  const todoIndex = todos.findIndex((todo) => String(todo._id) === req.params.id);
+
+  if (todoIndex === -1) {
+    return res.status(404).send("That task could not be found.");
+  }
+
+  todos.splice(todoIndex, 1);
+
+  const searchQuery = typeof req.body.search === "string" ? req.body.search.trim() : "";
+  res.redirect(searchQuery ? `/?search=${encodeURIComponent(searchQuery)}` : "/");
+});
+
 app.get("/users", (req, res) => {
   res.json("users");
 });

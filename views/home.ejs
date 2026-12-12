@@ -54,7 +54,13 @@
                                 <h3><%= todo.title %></h3>
                                 <p><%= todo.description %></p>
                             </div>
-                            <time><%= todo.date %></time>
+                            <div class="todo-actions">
+                                <time><%= todo.date %></time>
+                                <form action="/todo/<%= todo._id %>/delete" method="POST" class="delete-form">
+                                    <input type="hidden" name="search" value="<%= searchQuery %>">
+                                    <button type="submit" class="delete-button" aria-label="Remove <%= todo.title %>">Remove</button>
+                                </form>
+                            </div>
                         </li>
                     <% }) %>
                 </ul>
