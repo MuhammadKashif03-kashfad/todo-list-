@@ -1,4 +1,6 @@
+import "dotenv/config";
 import express from "express";
+import mongoose from "mongoose";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 
@@ -6,45 +8,60 @@ const app = express();
 const port = process.env.PORT || 3000;
 const projectDirectory = path.dirname(fileURLToPath(import.meta.url));
 
-const todos = [
+const todoSchema = new mongoose.Schema(
   {
-    _id: 1,
-    title: "Learn Node.js",
-    description: "Learn Node.js from scratch",
-    date: new Date().toLocaleDateString(),
+    title: {
+      type: String,
+      required: true,
+      trim: true,
+      maxlength: 120,
+    },
+    description: {
+      type: String,
+      required: true,
+      trim: true,
+      maxlength: 500,
+    },
+    date: {
+      type: Date,
+      default: Date.now,
+    },
   },
-  {
-    _id: 2,
-    title: "Plan the week",
-    description: "Write down the most important tasks for this week",
-    date: new Date().toLocaleDateString(),
-  },
-  {
-    _id: 3,
-    title: "Take a break",
-    description: "Make time to rest and recharge",
-    date: new Date().toLocaleDateString(),
-  },
-];
+  { versionKey: false },
+);
+
+const Todo = mongoose.model("Todo", todoSchema);
 
 app.set("view engine", "ejs");
 app.set("views", path.join(projectDirectory, "views"));
 app.use(express.urlencoded({ extended: false }));
 app.use(express.static(path.join(projectDirectory, "public")));
 
-app.get("/", (req, res) => {
-  const searchQuery = typeof req.query.search === "string" ? req.query.search.trim() : "";
-  const normalizedQuery = searchQuery.toLocaleLowerCase();
-  const matchingTodos = normalizedQuery
-    ? todos.filter(({ title, description }) =>
-        `${title} ${description}`.toLocaleLowerCase().includes(normalizedQuery),
-      )
-    : todos;
+app.get("/", async (req, res, next) => {
+  try {
+    const searchQuery = typeof req.query.search === "string" ? req.query.search.trim() : "";
+    const filter = searchQuery
+      ? {
+          $or: [
+            { title: { $regex: escapeRegex(searchQuery), $options: "i" } },
+            { description: { $regex: escapeRegex(searchQuery), $options: "i" } },
+          ],
+        }
+      : {};
 
-  res.render("home", { todos: matchingTodos, searchQuery });
+    const records = await Todo.find(filter).sort({ date: -1, _id: -1 }).lean();
+    const todos = records.map((todo) => ({
+      ...todo,
+      date: new Date(todo.date).toLocaleDateString(),
+    }));
+
+    res.render("home", { todos, searchQuery });
+  } catch (error) {
+    next(error);
+  }
 });
 
-app.post("/todo", (req, res) => {
+app.post("/todo", async (req, res, next) => {
   const title = typeof req.body.title === "string" ? req.body.title.trim() : "";
   const description =
     typeof req.body.description === "string" ? req.body.description.trim() : "";
@@ -53,20 +70,16 @@ app.post("/todo", (req, res) => {
     return res.status(400).send("Please provide both a title and a description.");
   }
 
-  todos.unshift({
-    _id: Date.now(),
-    title,
-    description,
-    date: new Date().toLocaleDateString(),
-  });
-
-  res.redirect("/");
+  try {
+    await Todo.create({ title, description });
+    res.redirect("/");
+  } catch (error) {
+    next(error);
+  }
 });
 
-app.post("/todo/:id/edit", (req, res) => {
-  const todo = todos.find((item) => String(item._id) === req.params.id);
-
-  if (!todo) {
+app.post("/todo/:id/edit", async (req, res, next) => {
+  if (!mongoose.isValidObjectId(req.params.id)) {
     return res.status(404).send("That task could not be found.");
   }
 
@@ -78,30 +91,72 @@ app.post("/todo/:id/edit", (req, res) => {
     return res.status(400).send("Please provide both a title and a description.");
   }
 
-  todo.title = title;
-  todo.description = description;
+  try {
+    const todo = await Todo.findByIdAndUpdate(
+      req.params.id,
+      { title, description },
+      { new: true, runValidators: true },
+    );
 
-  const searchQuery = typeof req.body.search === "string" ? req.body.search.trim() : "";
-  res.redirect(searchQuery ? `/?search=${encodeURIComponent(searchQuery)}` : "/");
+    if (!todo) {
+      return res.status(404).send("That task could not be found.");
+    }
+
+    redirectToList(res, req.body.search);
+  } catch (error) {
+    next(error);
+  }
 });
 
-app.post("/todo/:id/delete", (req, res) => {
-  const todoIndex = todos.findIndex((todo) => String(todo._id) === req.params.id);
-
-  if (todoIndex === -1) {
+app.post("/todo/:id/delete", async (req, res, next) => {
+  if (!mongoose.isValidObjectId(req.params.id)) {
     return res.status(404).send("That task could not be found.");
   }
 
-  todos.splice(todoIndex, 1);
+  try {
+    const todo = await Todo.findByIdAndDelete(req.params.id);
 
-  const searchQuery = typeof req.body.search === "string" ? req.body.search.trim() : "";
-  res.redirect(searchQuery ? `/?search=${encodeURIComponent(searchQuery)}` : "/");
+    if (!todo) {
+      return res.status(404).send("That task could not be found.");
+    }
+
+    redirectToList(res, req.body.search);
+  } catch (error) {
+    next(error);
+  }
 });
 
 app.get("/users", (req, res) => {
   res.json("users");
 });
 
-app.listen(port, () => {
-  console.log(`Server is running at: http://localhost:${port}`);
+function escapeRegex(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function redirectToList(res, search) {
+  const searchQuery = typeof search === "string" ? search.trim() : "";
+  res.redirect(searchQuery ? `/?search=${encodeURIComponent(searchQuery)}` : "/");
+}
+
+async function startServer() {
+  const mongoUri = process.env.MONGO_URI;
+
+  if (!mongoUri) {
+    throw new Error("MONGO_URI is missing from the .env file.");
+  }
+
+  await mongoose.connect(mongoUri, {
+    dbName: process.env.MONGO_DB_NAME || "todo-list",
+  });
+  console.log("Connected to MongoDB.");
+
+  app.listen(port, () => {
+    console.log(`Server is running at: http://localhost:${port}`);
+  });
+}
+
+startServer().catch((error) => {
+  console.error(`Unable to start the app (${error.name}). Check the MongoDB URI, Atlas network access, and database user permissions.`);
+  process.exitCode = 1;
 });

@@ -1,6 +1,6 @@
 # Todo List
 
-A small Express and EJS todo app with a form for adding tasks and a search field that matches task titles and descriptions.
+A small Express, EJS, and MongoDB todo app. Tasks can be added, searched, edited, and removed.
 
 ## Run locally
 
@@ -9,4 +9,11 @@ npm install
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). Todos are kept in memory, so they reset when the server restarts.
+Create a `.env` file with your MongoDB connection settings:
+
+```env
+MONGO_URI=your-mongodb-connection-string
+MONGO_DB_NAME=todo-list
+```
+
+Then open [http://localhost:3000](http://localhost:3000). Todos are stored in MongoDB and remain available after the server restarts.
