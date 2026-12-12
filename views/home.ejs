@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="A simple todo list to keep your day organized.">
+    <title>My Todo List</title>
+    <link rel="stylesheet" href="/global.css">
+</head>
+<body>
+    <main class="page-shell">
+        <header class="intro">
+            <p class="eyebrow">A little more focus</p>
+            <h1>Make room for what matters.</h1>
+            <p class="subtitle">Add your tasks, keep them in view, and find what you need.</p>
+        </header>
+
+        <section class="panel" aria-labelledby="add-heading">
+            <h2 id="add-heading">Add a task</h2>
+            <form action="/todo" method="POST" class="todo-form">
+                <label for="title">Title</label>
+                <input id="title" name="title" type="text" placeholder="What needs to get done?" maxlength="120" required>
+
+                <label for="description">Description</label>
+                <textarea id="description" name="description" rows="3" placeholder="Add a few details" maxlength="500" required></textarea>
+
+                <button type="submit">Add task</button>
+            </form>
+        </section>
+
+        <section class="tasks" aria-labelledby="tasks-heading">
+            <div class="tasks-heading">
+                <div>
+                    <p class="eyebrow">Your list</p>
+                    <h2 id="tasks-heading">Tasks</h2>
+                </div>
+                <span class="task-count"><%= todos.length %> shown</span>
+            </div>
+
+            <form action="/" method="GET" class="search-form" role="search">
+                <label class="visually-hidden" for="search">Search tasks</label>
+                <input id="search" name="search" type="search" value="<%= searchQuery %>" placeholder="Search by title or description">
+                <button type="submit">Search</button>
+                <% if (searchQuery) { %>
+                    <a class="clear-search" href="/">Clear</a>
+                <% } %>
+            </form>
+
+            <% if (todos.length) { %>
+                <ul class="todo-list">
+                    <% todos.forEach((todo) => { %>
+                        <li class="todo-card">
+                            <div>
+                                <h3><%= todo.title %></h3>
+                                <p><%= todo.description %></p>
+                            </div>
+                            <time><%= todo.date %></time>
+                        </li>
+                    <% }) %>
+                </ul>
+            <% } else { %>
+                <p class="empty-state"><%= searchQuery ? "No tasks match your search. Try another word." : "Your list is clear. Add a task to get started." %></p>
+            <% } %>
+        </section>
+    </main>
+</body>
+</html>
