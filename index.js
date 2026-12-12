@@ -63,6 +63,28 @@ app.post("/todo", (req, res) => {
   res.redirect("/");
 });
 
+app.post("/todo/:id/edit", (req, res) => {
+  const todo = todos.find((item) => String(item._id) === req.params.id);
+
+  if (!todo) {
+    return res.status(404).send("That task could not be found.");
+  }
+
+  const title = typeof req.body.title === "string" ? req.body.title.trim() : "";
+  const description =
+    typeof req.body.description === "string" ? req.body.description.trim() : "";
+
+  if (!title || !description) {
+    return res.status(400).send("Please provide both a title and a description.");
+  }
+
+  todo.title = title;
+  todo.description = description;
+
+  const searchQuery = typeof req.body.search === "string" ? req.body.search.trim() : "";
+  res.redirect(searchQuery ? `/?search=${encodeURIComponent(searchQuery)}` : "/");
+});
+
 app.post("/todo/:id/delete", (req, res) => {
   const todoIndex = todos.findIndex((todo) => String(todo._id) === req.params.id);
 
