@@ -1,0 +1,18 @@
+*{ margin: 0; padding: 0;
+     box-sizing: border-box;
+      font-family: 'Poppins', sans-serif; }
+
+      body{ 
+        padding: 1;
+         }
+         div{
+            p{
+                display: flex;
+                flex-direction: column;
+                span{
+                    background-color: #509918;
+                    font-size: 20px;
+                    color: #b51515;
+                }
+            }
+         }
